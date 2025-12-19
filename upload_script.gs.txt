@@ -1,0 +1,40 @@
+function doPost(e) {
+  try {
+    // 1. Get the folder
+    var folderId = "1O7UizhT3wzGTwH7ZOn4K72PGy-aCA9RY"; // User provided folder ID
+    var folder = DriveApp.getFolderById(folderId);
+    
+    // 2. Parse the data
+    var data = JSON.parse(e.postData.contents);
+    var fileName = data.filename;
+    var fileData = data.file; // Base64 string
+    var studentName = data.studentName;
+    
+    // 3. Decode Base64 and create blob
+    var decoded = Utilities.base64Decode(fileData.split(',')[1]); // Remove "data:application/pdf;base64," part
+    var blob = Utilities.newBlob(decoded, data.mimeType, studentName + "_" + fileName); // Prepend student name
+    
+    // 4. Create file in folder
+    var file = folder.createFile(blob);
+    
+    // 5. Return success
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "success", 
+      message: "File uploaded successfully",
+      url: file.getUrl() 
+    })).setMimeType(ContentService.MimeType.JSON);
+    
+  } catch (error) {
+    // 6. Return error
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "error", 
+      message: error.toString() 
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// OPTIONS method needed for CORS preflight
+function doOptions(e) {
+  return ContentService.createTextOutput("")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
